@@ -7,7 +7,7 @@
 
 A GPT-style, decoder-only transformer written from scratch in PyTorch and trained character by character on Tiny Shakespeare. Every part of the model, from the attention maths to the sampling loop and the key/value cache, is in about 250 lines of readable code, with tests that check the properties a language model must have.
 
-**[Live demo](#demo)** · [Results](#results) · [Train it on your GPU](#train-on-your-gpu) · [How it works](#how-it-works)
+**[Live demo](https://mini-gpt-shakespeare.streamlit.app/)** · [Results](#results) · [Train it on your GPU](#train-on-your-gpu) · [How it works](#how-it-works)
 
 ```text
 ROMEO:
@@ -110,7 +110,7 @@ Layer 2, head 4 of the bundled model has learnt to track line breaks. Over 30 ra
 
 ## Demo
 
-`streamlit run app/streamlit_app.py` opens three views:
+Try it at [mini-gpt-shakespeare.streamlit.app](https://mini-gpt-shakespeare.streamlit.app/), or run it locally: `streamlit run app/streamlit_app.py` opens three views:
 
 1. **Write**: pick an opening, set length, temperature, top-k, top-p and seed, and download the result.
 2. **Attention**: an interactive heatmap for any layer and head, or the average over heads, with the characters the last position looks at most.

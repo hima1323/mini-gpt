@@ -33,9 +33,9 @@ RUN_LOG = ROOT / "assets" / "cpu_run_log.jsonl"
 PROMPTS = {
     "Romeo": "ROMEO:\n",
     "Juliet": "JULIET:\nO ",
-    "First Citizen": "First Citizen:\nWe are accounted poor citizens",
-    "Richard III": "KING RICHARD III:\nNow is the ",
-    "Blank page": "\n",
+    "Citizen": "First Citizen:\nWe are accounted poor citizens",
+    "Richard": "KING RICHARD III:\nNow is the ",
+    "Blank": "\n",
 }
 
 INK = "#1c1b19"
@@ -250,8 +250,10 @@ def view_attention(model, tok) -> None:  # type: ignore[no-untyped-def]
     axis = alt.Axis(
         labelExpr="slice(datum.value, 3)",
         labelFont="Inter",
-        labelFontSize=11,
+        labelFontSize=10,
         labelColor=INK,
+        labelOverlap=False,
+        labelPadding=3,
         ticks=False,
         domain=False,
         labelAngle=0,

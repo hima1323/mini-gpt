@@ -22,6 +22,17 @@ hierarchy, consistency and accessibility.
 | The model view used a Markdown table with an empty header row | Low | Replaced with a two-column definition list styled to the page |
 | The heatmap could reach 720 px and overflow a phone screen | Low | Cell size reduced and the chart capped at 600 px |
 
+## Second pass, on the live app
+
+Checked in Chrome on the deployed app at 1280 px wide.
+
+| Finding | Change |
+|---|---|
+| The preset row ran out of room in the narrow left column, so "Blank page" was cut off | Shorter labels: Romeo, Juliet, Citizen, Richard, Blank |
+| Altair hid every other character on the heatmap axes to avoid overlap | Every label is drawn, at 10 px with a little padding |
+
+The line-break head shows clearly on the live app: after each newline, every row puts its weight on that newline.
+
 ## Accessibility
 
 Contrast ratios against the paper background (`#faf8f4`):
