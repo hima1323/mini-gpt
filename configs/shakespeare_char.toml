@@ -1,0 +1,21 @@
+# Full run for a GPU (about 10.8M parameters).
+# python -m minigpt.train --config configs/shakespeare_char.toml
+
+[model]
+block_size = 256
+n_layer = 6
+n_head = 6
+n_embd = 384
+dropout = 0.2
+
+[train]
+data_dir = "data/shakespeare_char"
+out_dir = "runs/shakespeare-char"
+batch_size = 64
+max_iters = 5000
+lr_decay_iters = 5000
+learning_rate = 1e-3
+min_lr = 1e-4
+warmup_iters = 100
+eval_interval = 250
+eval_iters = 200

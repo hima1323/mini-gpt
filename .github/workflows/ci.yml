@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install (CPU PyTorch)
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev]" streamlit pandas
+      - name: Lint
+        run: ruff check .
+      - name: Tests
+        run: pytest -q
+      - name: Demo app tests
+        run: pytest -q app/test_app.py
+      - name: Smoke train and sample
+        run: |
+          python -m minigpt.prepare
+          python -m minigpt.train --config configs/shakespeare_char_cpu.toml \
+            --set train.max_iters=50 train.eval_interval=25 train.eval_iters=5 train.out_dir='"runs/ci"'
+          python -m minigpt.sample --ckpt runs/ci/ckpt.pt --prompt "ROMEO:" --tokens 100 --seed 0

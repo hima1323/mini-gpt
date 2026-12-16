@@ -1,0 +1,22 @@
+# Small model that trains on a laptop CPU in roughly 10 minutes.
+# python -m minigpt.train --config configs/shakespeare_char_cpu.toml
+
+[model]
+block_size = 128
+n_layer = 4
+n_head = 4
+n_embd = 128
+dropout = 0.0
+
+[train]
+data_dir = "data/shakespeare_char"
+out_dir = "runs/shakespeare-char-cpu"
+batch_size = 32
+max_iters = 5000
+lr_decay_iters = 5000
+learning_rate = 1e-3
+min_lr = 1e-4
+warmup_iters = 100
+eval_interval = 250
+eval_iters = 50
+device = "cpu"

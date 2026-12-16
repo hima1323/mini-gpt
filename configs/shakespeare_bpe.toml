@@ -1,0 +1,21 @@
+# GPT-2 BPE tokens (vocab 50,257). Prepare with: python -m minigpt.prepare --tokenizer bpe
+# Tiny Shakespeare has only ~300k BPE tokens, so this overfits quickly: watch val loss.
+
+[model]
+block_size = 256
+n_layer = 6
+n_head = 6
+n_embd = 384
+dropout = 0.2
+
+[train]
+data_dir = "data/shakespeare_bpe"
+out_dir = "runs/shakespeare-bpe"
+batch_size = 32
+max_iters = 2000
+lr_decay_iters = 2000
+learning_rate = 6e-4
+min_lr = 6e-5
+warmup_iters = 100
+eval_interval = 200
+eval_iters = 100
