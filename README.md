@@ -104,6 +104,10 @@ The gap between the curves opens slowly and validation loss is still falling at 
 
 Layer 2, head 4 of the bundled model has learnt to track line breaks. Over 30 random 128-character windows of held-out text, it puts **90%** of its attention on newline characters and **81%** on the most recent one; no other head goes above 14%. Knowing how far it is from the start of the line probably helps the model place names, colons and verse breaks. You can explore every head in the demo's Attention view, or rerun the measurement with `python scripts/probe_heads.py`.
 
+### Sampling speed
+
+`python scripts/bench_kv_cache.py --tokens 1000` times sampling with and without the key/value cache. On the 4-core CPU the bundled model writes about 585 characters a second with the cache and 565 without. The gain is small here because the model is tiny and its context is only 128 characters, so the work saved per step is little; it grows with the width and context of the model, so expect a larger gap on the 10.7M model.
+
 ## Demo
 
 `streamlit run app/streamlit_app.py` opens three views:
@@ -113,6 +117,8 @@ Layer 2, head 4 of the bundled model has learnt to track line breaks. Over 30 ra
 3. **The model**: the training curve and the architecture at a glance.
 
 It runs on CPU and loads the bundled 3.3 MB checkpoint, so it deploys on Streamlit Community Cloud as is (`requirements.txt` pulls the CPU build of PyTorch).
+
+To deploy your own copy: on share.streamlit.io choose **Create app**, pick this repository and the `main` branch, set the main file to `app/streamlit_app.py`, choose Python 3.12 under advanced settings and press **Deploy**. Set `MINIGPT_CKPT` to point the demo at another checkpoint.
 
 ## How it works
 
@@ -138,7 +144,7 @@ A few choices worth knowing:
 
 ```bash
 pytest -q                 # 24 unit tests: model, sampling, data, config, training, checkpoints
-pytest -q app/test_app.py # 6 Streamlit tests (needs streamlit)
+pytest -q app/test_app.py # 8 Streamlit tests (needs streamlit)
 ruff check .
 ```
 
@@ -158,7 +164,8 @@ minigpt/
   viz.py         loss and attention plots
 configs/         CPU, GPU and BPE presets
 app/             Streamlit demo and its tests
-scripts/         checkpoint export, attention probe
+scripts/         checkpoint export, attention probe, KV cache benchmark
+docs/            design review of the demo
 checkpoints/     bundled 0.8M-parameter model
 tests/           pytest suite
 ```
