@@ -68,6 +68,10 @@ h1, h2, h3 {{font-family: 'EB Garamond', Georgia, serif !important; font-weight:
 .mg-page.empty {{color: {MUTED}; font-style: italic; display: flex; align-items: center; justify-content: center;}}
 .mg-meta {{color: {MUTED}; font-size: .82rem; font-variant-numeric: tabular-nums; margin-top: .45rem;}}
 .mg-note {{color: {MUTED}; font-size: .9rem;}}
+dl.mg-spec {{display: grid; grid-template-columns: max-content 1fr; gap: .45rem 1.2rem; margin: .2rem 0 1rem;
+  padding: .9rem 0; border-top: 1px solid {RULE}; border-bottom: 1px solid {RULE};}}
+dl.mg-spec dt {{color: {MUTED}; font-size: .86rem;}}
+dl.mg-spec dd {{margin: 0; color: {INK}; font-variant-numeric: tabular-nums;}}
 div[data-testid="stSegmentedControl"] {{margin-bottom: .6rem;}}
 footer {{visibility: hidden;}}
 @media (max-width: 640px) {{
@@ -118,39 +122,47 @@ def header(model, ckpt) -> None:  # type: ignore[no-untyped-def]
     )
 
 
+def _use_preset() -> None:
+    choice = st.session_state.get("preset")
+    if choice:
+        st.session_state["prompt"] = PROMPTS[choice]
+
+
 def view_write(model, tok) -> None:  # type: ignore[no-untyped-def]
+    st.session_state.setdefault("prompt", PROMPTS["Romeo"])
     left, right = st.columns([2, 3], gap="large")
-    with left, st.form("write"):
-        choice = st.radio("Start from", list(PROMPTS), horizontal=True, key="preset")
-        prompt = st.text_area(
-            "Opening lines",
-            PROMPTS[choice],
-            height=100,
-            help="Speeches start with a name in capitals and a colon.",
-        )
-        length = st.slider("Length (characters)", 100, 1500, 500, 50)
-        temperature = st.slider(
-            "Temperature",
-            0.0,
-            1.5,
-            0.8,
-            0.05,
-            help="Lower is safer and more repetitive. 0 always picks the likeliest character.",
-        )
-        with st.expander("Sampling details"):
-            top_k = st.slider(
-                "Top-k", 0, tok.vocab_size, 40, help="Keep only the k likeliest characters. 0 keeps all."
+    with left:
+        st.pills("Start from", list(PROMPTS), default="Romeo", key="preset", on_change=_use_preset)
+        with st.form("write", border=False):
+            prompt = st.text_area(
+                "Opening lines",
+                key="prompt",
+                height=100,
+                help="Speeches start with a name in capitals and a colon.",
             )
-            top_p = st.slider(
-                "Top-p (nucleus)",
-                0.1,
-                1.0,
-                1.0,
+            length = st.slider("Length (characters)", 100, 1500, 500, 50)
+            temperature = st.slider(
+                "Temperature",
+                0.0,
+                1.5,
+                0.8,
                 0.05,
-                help="Keep the smallest set of characters whose probability adds up to p. 1.0 keeps all.",
+                help="Lower is safer and more repetitive. 0 always picks the likeliest character.",
             )
-            seed = st.number_input("Seed", value=-1, step=1, help="Use -1 for a new sample every time.")
-        submitted = st.form_submit_button("Write", type="primary", use_container_width=True)
+            with st.expander("Sampling details"):
+                top_k = st.slider(
+                    "Top-k", 0, tok.vocab_size, 40, help="Keep only the k likeliest characters. 0 keeps all."
+                )
+                top_p = st.slider(
+                    "Top-p (nucleus)",
+                    0.1,
+                    1.0,
+                    1.0,
+                    0.05,
+                    help="Keep the smallest set of characters whose probability adds up to p. 1.0 keeps all.",
+                )
+                seed = st.number_input("Seed", value=-1, step=1, help="Use -1 for a new sample every time.")
+            submitted = st.form_submit_button("Write", type="primary", use_container_width=True)
     with right:
         if submitted:
             try:
@@ -159,16 +171,17 @@ def view_write(model, tok) -> None:  # type: ignore[no-untyped-def]
                 st.error(f"{err}. The model only knows the 65 characters used in Tiny Shakespeare.")
                 return
             t0 = time.perf_counter()
-            text = generate_text(
-                model,
-                tok,
-                prompt,
-                int(length),
-                float(temperature),
-                int(top_k) or None,
-                float(top_p) if top_p < 1 else None,
-                int(seed) if seed >= 0 else None,
-            )
+            with st.spinner("Writing…"):
+                text = generate_text(
+                    model,
+                    tok,
+                    prompt,
+                    int(length),
+                    float(temperature),
+                    int(top_k) or None,
+                    float(top_p) if top_p < 1 else None,
+                    int(seed) if seed >= 0 else None,
+                )
             dt = time.perf_counter() - t0
             st.session_state["sample"] = (prompt, text[len(prompt) :], int(length), dt)
         sample = st.session_state.get("sample")
@@ -198,11 +211,20 @@ def view_attention(model, tok) -> None:  # type: ignore[no-untyped-def]
         "the model can never see ahead.</p>",
         unsafe_allow_html=True,
     )
-    c1, c2, c3 = st.columns([3, 1, 2])
-    text = c1.text_input("Text (the last 48 characters are shown)", "ROMEO:\nBut soft, what light")
-    layer = c2.selectbox("Layer", list(range(1, model.cfg.n_layer + 1)), index=model.cfg.n_layer - 1)
     heads = ["All heads (average)"] + [f"Head {i}" for i in range(1, model.cfg.n_head + 1)]
-    head = c3.selectbox("Head", heads)
+    st.session_state.setdefault("att_layer", model.cfg.n_layer)
+    st.session_state.setdefault("att_head", heads[0])
+    st.session_state.setdefault("att_text", "ROMEO:\nBut soft, what light\nthrough yonder window")
+    if model.cfg.n_layer >= 2 and model.cfg.n_head >= 4 and CKPT == DEFAULT_CKPT:
+        st.button(
+            "Show the line-break head (layer 2, head 4)",
+            on_click=lambda: st.session_state.update(att_layer=2, att_head="Head 4"),
+            help="On held-out text this head puts about 90% of its attention on line breaks.",
+        )
+    c1, c2, c3 = st.columns([3, 1, 2])
+    text = c1.text_area("Text (the last 48 characters are shown)", key="att_text", height=80)
+    layer = c2.selectbox("Layer", list(range(1, model.cfg.n_layer + 1)), key="att_layer")
+    head = c3.selectbox("Head", heads, key="att_head")
     text = text[-48:] or "\n"
     try:
         maps, tokens = attention_maps(model, tok, text)
@@ -234,7 +256,7 @@ def view_attention(model, tok) -> None:  # type: ignore[no-untyped-def]
         domain=False,
         labelAngle=0,
     )
-    size = max(320, min(720, 15 * n))
+    size = max(300, min(600, 13 * n))
     chart = (
         alt.Chart(df)
         .mark_rect()
@@ -243,7 +265,7 @@ def view_attention(model, tok) -> None:  # type: ignore[no-untyped-def]
             y=alt.Y("query:O", sort=order, title="predicting from (query)", axis=axis),
             color=alt.Color(
                 "weight:Q",
-                scale=alt.Scale(scheme="reds", domain=[0, float(w.max())]),
+                scale=alt.Scale(range=[PAPER, ACCENT], domain=[0, float(w.max())]),
                 legend=alt.Legend(title="weight", format=".2f", orient="right"),
             ),
             tooltip=[
@@ -297,20 +319,18 @@ def view_model(model, ckpt) -> None:  # type: ignore[no-untyped-def]
             st.info("No training log bundled with this checkpoint.")
     with right:
         st.subheader("Architecture")
-        st.markdown(
-            f"""
-| | |
-|---|---|
-| Type | decoder-only transformer, pre-norm |
-| Layers | {c.n_layer} |
-| Heads per layer | {c.n_head} (width {c.n_embd // c.n_head} each) |
-| Embedding width | {c.n_embd} |
-| Context | {c.block_size} characters |
-| Vocabulary | {c.vocab_size} characters |
-| Parameters | {model.num_params():,} |
-| Trained for | {ckpt.get("iter", "n/a")} iterations |
-"""
-        )
+        spec = [
+            ("Type", "decoder-only transformer, pre-norm"),
+            ("Layers", f"{c.n_layer}"),
+            ("Heads per layer", f"{c.n_head}, each {c.n_embd // c.n_head} wide"),
+            ("Embedding width", f"{c.n_embd}"),
+            ("Context", f"{c.block_size} characters"),
+            ("Vocabulary", f"{c.vocab_size} characters"),
+            ("Parameters", f"{model.num_params():,}"),
+            ("Trained for", f"{ckpt.get('iter', 0):,} iterations"),
+        ]
+        rows = "".join(f"<dt>{k}</dt><dd>{v}</dd>" for k, v in spec)
+        st.markdown(f"<dl class='mg-spec'>{rows}</dl>", unsafe_allow_html=True)
         st.markdown(
             "<p class='mg-note'>Token and position embeddings, then blocks of causal self-attention and a "
             "GELU MLP with residual connections, then a final LayerNorm and a head that shares weights "

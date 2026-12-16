@@ -54,8 +54,25 @@ def test_attention_view(head):
     assert at.caption and "looks most at" in at.caption[0].value
 
 
+def test_preset_fills_prompt():
+    at = _app()
+    at.button_group(key="preset").set_value("Juliet").run()
+    assert at.text_area[0].value.startswith("JULIET:")
+    at.button[0].click().run()
+    page = [m.value for m in at.markdown if "class='mg-page'" in m.value]
+    assert page and "JULIET" in page[0]
+
+
+def test_line_break_head_shortcut():
+    at = _app()
+    at.segmented_control[0].set_value("Attention").run()
+    at.button[0].click().run()
+    assert at.selectbox[0].value == 2 and at.selectbox[1].value == "Head 4"
+    assert not at.exception, at.exception
+
+
 def test_model_view():
     at = _app()
     at.segmented_control[0].set_value("The model").run()
     assert not at.exception, at.exception
-    assert any("Parameters" in m.value for m in at.markdown)
+    assert any("mg-spec" in m.value and "Parameters" in m.value for m in at.markdown)
